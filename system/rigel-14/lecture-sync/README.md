@@ -51,8 +51,8 @@ Google が外部向けアプリの公開に説明ページを要求する場合�
 - `bisync-filters.txt` で LaTeX や C のビルド中間生成物 (`*.aux`, `*.log`, `*.fdb_latexmk`, `*.synctex.gz`, `*.o` など) を同期対象から外している。同期中に書き換わって md5 不一致 (`corrupted on transfer`) になり bisync が止まるのを防ぐため。このファイルを変更すると rclone が `--resync` を要求するので、タイマーを止め、別の作業ディレクトリで `--resync --resync-mode newer --dry-run` を確認してから実行する。
 - 同時変更は双方の `.conflict*` ファイルとして残す。50% を超える削除は停止し、同期で置き換わる旧版はローカルと Drive のバックアップフォルダに退避する。バックアップは自動削除しない。
 - 実行状況: `systemctl --user list-timers rigel-14-lecture-sync.timer`、`systemctl --user status rigel-14-lecture-sync.service`。
-- 同期が失敗すると `rigel-14-lecture-sync-notify.service` がデスクトップ通知を出す。失敗が続いても同じ通知を上書きするので、通知は積み重ならない。
-- 失敗の詳細: `journalctl --user -u rigel-14-lecture-sync.service -n 100 --no-pager`、`tail -n 100 ~/.local/state/rigel-14-lecture-sync/logs/bisync.log`。接続確認など rclone 実行前の失敗は同じ場所の `runner.log` にも残る。
+- 同期が失敗すると `rigel-14-lecture-sync-notify.service` がデスクトップ通知を出す。失敗が続いても同じ通知を上書きするので、通知は積み重ならない。次の同期が成功すると通知は自動で閉じる。ただし通知デーモンの再起動や再ログインをまたいだ古い通知は、手動で閉じる。
+- 失敗の詳細: `journalctl --user -u rigel-14-lecture-sync.service -n 100 --no-pager`、`tail -n 100 ~/.local/state/rigel-14-lecture-sync/logs/bisync.log`。接続確認など rclone 実行前の失敗は同じ場所の `runner.log` にも残る。`bisync.log` は 10 MiB でローテーションし、圧縮した旧ログを 5 世代まで残す。
 - `rclone bisync` が再 `--resync` を要求した場合はタイマーを止め、ログと両側のデータ、バックアップを確認してから手動で復旧する。むやみに `--force` や毎回の `--resync` を使わない。
 
 ## 動作確認

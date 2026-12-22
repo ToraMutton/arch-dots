@@ -11,6 +11,13 @@ readonly remote_root="${remote_name}:"
 readonly remote_archive="${remote_root}.rclone-bisync-backups-後期"
 readonly local_archive="$state_dir/backups"
 readonly workdir="$state_dir/bisync"
+# 通知 ID はログアウトで意味がなくなるので、ログアウト時に消える場所に置く。
+readonly notify_file="${XDG_RUNTIME_DIR:-/run/user/$UID}/rigel-14-lecture-sync.notify"
+# 10M を超えたらローテーションし、圧縮した旧ログは 5 世代だけ残す。
+readonly log_args=(
+    --log-level INFO --log-file "$state_dir/logs/bisync.log"
+    --log-file-max-size 10M --log-file-max-backups 5 --log-file-compress
+)
 readonly filters_file="$(dirname -- "$(readlink -f -- "$0")")/../system/rigel-14/lecture-sync/bisync-filters.txt"
 
 die() {
@@ -65,7 +72,7 @@ run_bisync() {
         --suffix ".$stamp" --suffix-keep-extension \
         --recover --resilient --create-empty-src-dirs \
         --retries 2 --low-level-retries 3 --contimeout 15s --timeout 60s \
-        --log-level INFO --log-file "$state_dir/logs/bisync.log" \
+        "${log_args[@]}" \
         "$@"
 }
 
@@ -103,7 +110,7 @@ initialize() {
     local drive_snapshot="${remote_archive}/initial-$stamp"
     rclone --config "$rclone_config" mkdir "$drive_snapshot" || die 'Could not create Drive snapshot folder.'
     rclone --config "$rclone_config" copy "$remote_dir" "$drive_snapshot" --create-empty-src-dirs \
-        --log-level INFO --log-file "$state_dir/logs/bisync.log" || die 'Drive snapshot failed; sync has not started.'
+        "${log_args[@]}" || die 'Drive snapshot failed; sync has not started.'
     note "Drive snapshot: $drive_snapshot"
 
     printf 'rigel-14 lecture sync access marker\n' > "$local_dir/$access_file"
@@ -126,21 +133,46 @@ run() {
     [[ -f $local_dir/$access_file ]] || die 'Local access marker is missing.'
     check_remote
     run_bisync "$(date -u +%Y%m%dT%H%M%SZ)" "$workdir"
+    clear_failure_notification || true
+}
+
+notification_server() {
+    gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+        --method org.freedesktop.DBus.GetNameOwner org.freedesktop.Notifications 2>/dev/null |
+        cut -d"'" -f2
+}
+
+# 今の通知サーバーが発行した ID だけを返す。サーバーが再起動すると ID は
+# 振り直されるので、古い ID を使うと別アプリの通知を操作しかねない。
+current_notification_id() {
+    local server id
+    [[ -f $notify_file ]] || return 1
+    read -r server id < "$notify_file" || return 1
+    [[ $id =~ ^[0-9]+$ && $server == "$(notification_server)" ]] || return 1
+    printf '%s\n' "$id"
+}
+
+clear_failure_notification() {
+    local id
+    if id="$(current_notification_id)"; then
+        gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+            --method org.freedesktop.Notifications.CloseNotification "$id" >/dev/null || return 1
+    fi
+    rm -f -- "$notify_file"
 }
 
 notify_failure() {
     command -v notify-send >/dev/null || die 'notify-send is not installed.'
-    local log reason='See the logs for details.' id_file="$state_dir/notify-id" id=0
+    local log reason='See the logs for details.' id new_id
     log="$(ls -t -- "$state_dir/logs/runner.log" "$state_dir/logs/bisync.log" 2>/dev/null | head -n 1)" || true
     if [[ -n $log ]]; then
         reason="$(grep -E 'ERROR' -- "$log" | tail -n 1 | sed -E 's/^.*ERROR :? ?//')" || true
         [[ -n $reason ]] || reason='See the logs for details.'
     fi
-    [[ ! -f $id_file ]] || id="$(< "$id_file")"
-    [[ $id =~ ^[0-9]+$ ]] || id=0
-    notify-send -p -r "$id" -u critical -a 'Lecture sync' \
-        'Lecture sync failed' "$reason"$'\n'"Log: $state_dir/logs" > "$id_file.tmp" \
-        && mv -- "$id_file.tmp" "$id_file"
+    id="$(current_notification_id)" || id=0
+    new_id="$(notify-send -p -r "$id" -u critical -a 'Lecture sync' \
+        'Lecture sync failed' "$reason"$'\n'"Log: $state_dir/logs")"
+    printf '%s %s\n' "$(notification_server)" "$new_id" > "$notify_file"
 }
 
 case "${1:-}" in
