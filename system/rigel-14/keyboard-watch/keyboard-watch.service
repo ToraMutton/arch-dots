@@ -1,0 +1,22 @@
+[Unit]
+Description=Detect unusual key activity on the built-in keyboard
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+StandardInput=file:/dev/input/by-path/platform-i8042-serio-0-event-kbd
+StandardOutput=journal
+ExecStart=/usr/bin/python3 -I -B -u /usr/local/lib/keyboard-watch.py
+Restart=always
+RestartSec=5
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+DeviceAllow=/dev/input/by-path/platform-i8042-serio-0-event-kbd r
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
