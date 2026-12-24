@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-24",
+  "sources": {
+    "example-report": {
+      "publisher": "Fictional publisher",
+      "url": "https://reports.example/fictional-incident"
+    }
+  },
+  "indicators": [
+    {
+      "type": "github_repo",
+      "value": "fictional-owner/fictional-skills",
+      "confidence": "confirmed",
+      "sources": ["example-report"],
+      "confirmed_on": "2026-12-24",
+      "description": "Fictional example: repository that published malicious skills"
+    },
+    {
+      "type": "host",
+      "value": "malicious-skills.invalid",
+      "confidence": "reported",
+      "sources": ["example-report"],
+      "confirmed_on": "2026-12-24",
+      "description": "Fictional example: reported but not confirmed host"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# Only .local/bin/agent-health belongs in $HOME; it finds the rest through its link.
+^/README\.md$
+^/agent_health$
+^/tests$
+^/examples$
+^/\.gitignore$
+^/\.stow-local-ignore$
+__pycache__

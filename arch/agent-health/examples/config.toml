@@ -1,0 +1,23 @@
+# Copy to ~/.config/agent-health/config.toml. Every setting is optional.
+
+[scan]
+# Links are only followed into the agents' own directories and the current
+# project. If you manage your configuration elsewhere (for example with GNU Stow),
+# list that directory. The home directory itself and its parents are refused.
+allowed_link_roots = ["~/dotfiles"]
+
+# Any of: "shared", "claude", "codex", "gemini", "zed".
+# Skipped products are always listed under "Limitations".
+disabled_products = []
+
+[indicators]
+# Point out when the data on known malicious sources is older than this.
+stale_after_days = 30
+
+[limits]
+# Reaching a limit is reported as UNKNOWN, never as a pass.
+max_text_bytes = 4194304     # larger files are hashed but not analysed
+max_file_bytes = 67108864    # larger files are not read
+max_total_bytes = 536870912
+max_files = 20000
+max_depth = 12

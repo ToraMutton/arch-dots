@@ -1,0 +1,16 @@
+#!/usr/bin/python3 -IB
+"""Launcher. -I ignores PYTHON* variables and the current directory; -B writes no bytecode."""
+
+import sys
+from pathlib import Path
+
+if sys.version_info < (3, 11):
+    print("agent-health: Python 3.11 or newer is required", file=sys.stderr)
+    sys.exit(3)  # the scan did not run, so report INCOMPLETE
+
+# Resolves the link created by Stow or `ln -s` back to the package directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from agent_health.cli import main  # noqa: E402
+
+sys.exit(main())

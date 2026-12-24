@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+
+# Never commit personal configuration, baselines or scan results.
+/config.toml
+/indicators.json
+/global.json
+/projects/
+/*.report.json
