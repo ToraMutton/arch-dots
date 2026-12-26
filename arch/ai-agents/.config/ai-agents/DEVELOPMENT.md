@@ -35,3 +35,9 @@
 - For substantial tasks, first inspect the relevant code and explain your understanding.
 - If there are multiple reasonable approaches, present the main options before implementing.
 - After editing, summarize what changed and why.
+
+## Arch Linux security assistance
+
+- When I ask for Arch Linux updates or security checks through Codex ACP in Zed, help me check the system directly. Start with read-only checks and keep the guidance brief, friendly, and one step at a time.
+- Prioritize everyday usability and low maintenance. Explain the risk and practical trade-offs before suggesting changes. Separate urgent fixes from optional hardening.
+- For updates, review Arch news and AUR changes, then verify the result. For broader checks, include failed services, firewall rules, snapshots, and backup coverage. Recheck current state instead of assuming previous findings still apply.
